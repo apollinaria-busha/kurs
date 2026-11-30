@@ -348,7 +348,6 @@ const API = "https://script.google.com/macros/s/AKfycbw2LmiS_HoOdrIQko16UGsLNQj6
 const BOT = "oebybusha_bot";
 const HELP = "https://t.me/bushas_team"; // отдел заботы — Busha’s team (профиль №4)
 const BUSHA_TG = "https://t.me/apollinaria_busha"; // Буша лично (профиль №1)
-const TGK = "https://t.me/+kI7-_Q5Mnh80ZGUy"; // Telegram-канал программы
 // скрипт Telegram грузим только внутри Telegram: на сайте и в иконке на телефоне он не нужен (а в России без VPN telegram.org не открывается)
 let TG = null;
 const IN_TG = /tgWebApp/.test(location.hash + location.search) || !!window.TelegramWebviewProxy;
@@ -413,7 +412,7 @@ async function start(){
     if(!S.session){try{const r=await call({api:"handin",token:ho});if(r.ok){S.session=r.session;store("kk_session",r.session)}}catch(e){}}}
   const mi=qs.get("in"); // личная ссылка из письма о брони
   if(mi){qs.delete("in");history.replaceState(null,"",location.pathname+(qs.toString()?"?"+qs:"")+location.hash);
-    if(!S.session){try{const r=await call({api:"magicin",token:mi});if(r.ok){S.session=r.session;store("kk_session",r.session)}else if(r.error==="expired"||r.error==="soon")return doLoginResult(r);else{showLogin(r.error==="expired_link"?"Ссылка из письма устарела. Введи свою почту — пришлём код для входа.":undefined);return}}catch(e){}}}
+    if(!S.session){try{const r=await call({api:"magicin",token:mi});if(r.ok){S.session=r.session;store("kk_session",r.session)}else if(r.error==="expired"||r.error==="soon")return doLoginResult(r);else{showLogin(r.error==="expired_link"?"Ссылка из письма устарела (она действует 7 дней). Введи свою почту — пришлём код для входа.":r.error==="used_link"?"По этой ссылке уже входили: она одноразовая. Введи свою почту — пришлём код для входа.":undefined);return}}catch(e){}}}
   if(TG && !S.session){ screen(`${logo()}<div class="spinner"></div><p>Проверяем доступ к программе…</p>`); return doLogin({initData:TG.initData}); }
   if(S.session) return loadCourse();
   showLogin();
@@ -504,7 +503,7 @@ async function demo(mode){
   try{const ac=await api({api:"account",as:mode});if(ac.ok)S.acc=ac}catch(e){}
   if(location.hash)location.hash="";else route();
 }
-function apply(res){S.bron=res.bron||null;S.user=res.user;S.mods=res.mods;S.mats=res.mats||[];S.done=new Set(res.done);setHw(res.hw);S.tests=res.tests||{};S.testRes=res.testRes||{};S.lsName=res.lsName||"Полине";S.pack=!!res.pack}
+function apply(res){S.bron=res.bron||null;S.user=res.user;S.mods=res.mods;S.mats=res.mats||[];S.done=new Set(res.done);setHw(res.hw);S.tests=res.tests||{};S.testRes=res.testRes||{};S.lsName=res.lsName||"Полине";S.pack=!!res.pack;S.tgk=/^https:\/\/t\.me\//.test(res.tgk||"")?res.tgk:""}
 function saveCache(){try{const c=JSON.parse(load("kk_course")||"{}");c.done=[...S.done];c.hw=[...S.subs,...S.qs];store("kk_course",JSON.stringify(c))}catch(e){}}
 
 /* ---------- данные ---------- */
@@ -1497,7 +1496,7 @@ function meView(){
     <div class="sec-t">Связь</div>
     <button class="file" onclick="openTg(HELP)"><span class="ext" style="background:var(--sun);color:var(--sun-ink)">💛</span><span><b>Написать в отдел заботы</b><small>Busha’s team — вопросы по программе, доступу, оплате</small></span></button>
     <button class="file" onclick="openTg(BUSHA_TG)"><span class="ext">✍️</span><span><b>Написать Буше</b><small>Лично Аполлинарии · @apollinaria_busha</small></span></button>
-    ${S.bron?`<div class="file" style="opacity:.5;cursor:default"><span class="ext">📣</span><span><b>Telegram-канал программы</b><small>🔒 Доступ к общему чату откроется ${esc(fmtDate(S.bron.open))}</small></span></div>`:`<button class="file" onclick="openTg(TGK)"><span class="ext">📣</span><span><b>Telegram-канал программы</b><small>Анонсы, эфиры и новости потока</small></span></button>`}
+    ${S.bron?`<div class="file" style="opacity:.5;cursor:default"><span class="ext">📣</span><span><b>Telegram-канал программы</b><small>🔒 Доступ к общему чату откроется ${esc(fmtDate(S.bron.open))}</small></span></div>`:!S.tgk?"":`<button class="file" onclick="openTg(S.tgk)"><span class="ext">📣</span><span><b>Telegram-канал программы</b><small>Анонсы, эфиры и новости потока</small></span></button>`}
     <button class="file" onclick="installSheet()"><span class="ext"><img src="icon-192.png" alt="" style="width:100%;border-radius:9px"></span><span><b>Установить приложение</b><small>Иконка на телефоне или компьютере — открывается без Telegram</small></span></button>
     ${TG?"":`<button class="btn g" style="color:var(--muted)" onclick="logout()">Выйти</button>`}`;
 }
@@ -1636,7 +1635,7 @@ function logout(){store("kk_session");store("kk_course");store("kk_acc");
   location.hash="";location.reload()}
 
 /* ---------- новая версия приложения: телефон держит старую в памяти — проверяем при каждом открытии ---------- */
-const BUILD="1796017672";
+const BUILD="1796027303";
 async function checkUpdate(){
   if(BUILD.startsWith("__"))return;
   try{const v=(await (await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();
