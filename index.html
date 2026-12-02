@@ -1556,7 +1556,7 @@ function streamHtml(p){
   // предобучение: пока программа не стартовала, отсчёт стоит на полном сроке
   const pr=p.pre?new Date(p.pre+"T00:00:00+03:00"):null,toPre=pr?Math.ceil((pr-now)/day):0;
   const txt=pr&&now<pr?`До старта предобучения <b style="color:var(--sun)">${toPre} ${plural(toPre,"день","дня","дней")}</b> · ${fmtDate(p.pre)}<br><span class="hint" style="font-size:12.5px">Программа стартует ${fmtDate(p.start)}, предобучение — за неделю до неё</span>`:pr&&now<s?`Идёт предобучение 🔥 До старта программы <b style="color:var(--sun)">${toStart} ${plural(toStart,"день","дня","дней")}</b>`:now<s?`До старта программы <b style="color:var(--sun)">${toStart} ${plural(toStart,"день","дня","дней")}</b> · дальше ${total} ${plural(total,"день","дня","дней")} программы`:left>0?`До конца программы<br><b style="color:var(--sun)">${left} ${plural(left,"день","дня","дней")}</b>`:"Программа завершена — ты молодец!";
-  return `<div class="box"><div style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><span>${txt}</span><span class="hint" style="font-size:12px;white-space:nowrap;align-self:flex-start;padding-top:2px">${fmtDate(p.start)} – ${fmtDate(p.end)}</span></div><span class="bar y"><i style="width:${pc}%"></i></span></div>`;
+  return `<div class="box"><div style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><span>${txt}</span><span class="hint" style="font-size:12px;white-space:nowrap;align-self:flex-start;padding-top:2px">${fmtDate(p.start)} – ${fmtDate(p.end)}</span></div><span class="bar y"><i style="width:${pc}%"></i></span>${p.note?`<p class="hint" style="font-size:12.5px;margin:8px 0 0">🎄 ${esc(p.note)}</p>`:""}</div>`;
 }
 function planHtml(list){
   if(!list||!list.length)return `<div class="box"><p class="hint">Ты ещё не записана на планерку. Запишись на удобное время — и здесь появится дата встречи.</p><a class="btn y" href="https://apollinaria-busha.github.io/planerka/" target="_blank" rel="noopener">Записаться на планерку</a></div>`;
@@ -1635,7 +1635,7 @@ function logout(){store("kk_session");store("kk_course");store("kk_acc");
   location.hash="";location.reload()}
 
 /* ---------- новая версия приложения: телефон держит старую в памяти — проверяем при каждом открытии ---------- */
-const BUILD="1796028980";
+const BUILD="1796182474";
 async function checkUpdate(){
   if(BUILD.startsWith("__"))return;
   try{const v=(await (await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();
