@@ -530,7 +530,7 @@ function route(){
   else if(h.startsWith("test/")){const l=findLes(h.slice(5));if(l){view=testView(l);title="Тест";back=true}}
   else if(h.startsWith("hw/new")){view=wizardView(h.slice(7));title="Сдать работу";back=true}
   else if(h.startsWith("mat/pk")&&packOk()){const r=window.PK?PK.view(h.slice(6)):(loadPack(),null);view=r?r.v:`<p class="sub">Загружаю пак…</p>`;title=r?r.t:"Пак";back=true}
-  else if(S.bron&&(h==="up"||h.startsWith("up/")||h.startsWith("m/")&&(S.mods.find(m=>m.n===h.slice(2))||{les:[]}).les.every(l=>l.locked)))view=homeView();
+  else if(S.bron&&(h.startsWith("m/")&&(S.mods.find(m=>m.n===h.slice(2))||{les:[]}).les.every(l=>l.locked)))view=homeView();
   else if(h==="up"){view=updListView();title="Апдейты";back=true}
   else if(h.startsWith("up/")){const u=(S.upd||[]).find(x=>x.id===h.slice(3));if(u){view=updCardView(u);title=u.area||"Апдейт";back=true}else{view=updListView();title="Апдейты";back=true}}
   else if(h==="mat")view=matView();
@@ -1323,7 +1323,7 @@ function updBtn(){
   if(!S.upd)loadUpd();
   const all=S.upd||[];if(!all.length)return "";
   const n=updNew().length,last=all[0];
-  if(S.bron)return `<div class="upbtn off"><span>🆕</span><span class="tx">Апдейты мира контента<small>🔒 Откроются ${esc(fmtDate(S.bron.open))}</small></span></div>`;
+  // 03.12: апдейты видны сразу, и брони тоже
   return `<button class="upbtn ${n?"new":""}" onclick="location.hash='up'"><span>🆕</span><span class="tx">Апдейты мира контента<small>${n?esc(last.t):"Программы, нейросети, соцсети — что нового"}</small></span>${n?`<span class="upbadge">${n} ${plural(n,"новый","новых","новых")}</span>`:`<span class="chip">${all.length}</span>`}</button>`;
 }
 // «Простыми словами»: сложные слова из card.terms подчёркнуты (первое упоминание в карточке), тап — объяснение.
@@ -1487,9 +1487,9 @@ function meView(){
     ${boardSt?`<p class="hint" style="margin-top:-6px">Средний прогресс ${boardSt.n} ${plural(boardSt.n,"ученицы","учениц","учениц")} текущего потока · начали проходить уроки: ${boardSt.active} из ${boardSt.n}</p>`:""}
     <div class="sec-t">${a&&a.board?"Портфолио учениц":"Моё портфолио"}</div>
     ${a&&a.board?boardPf(a.board):a?pfHtml(a.portfolio):`<div class="box"><div class="spinner" style="width:22px;height:22px;border-width:2px"></div></div>`}
-    ${S.bron?`<div class="sec-t">🤝 Сотрудничество с брендами</div><div class="box"><p class="hint" style="margin:0">На каждом потоке — свой клиент. Кто будет у твоего потока, расскажем на программе 💛</p></div>`:a?ssbHtml(a.ssb):""}
+    ${S.bron?`<div class="sec-t">🤝 Сотрудничество с брендами</div><div class="box"><p class="hint" style="margin:0">На каждом потоке — свой клиент. Кто будет у твоего потока, расскажем на программе 💛</p></div>`:a?(a.ssb&&a.ssb.length?ssbHtml(a.ssb):`<div class="sec-t">🤝 Сотрудничество с брендами</div><div class="box"><p class="hint" style="margin:0">На каждом потоке — свой клиент. Кто будет у твоего потока, расскажем на программе 💛</p></div>`):""}
     <div class="sec-t">${a&&a.board?"Мои планерки":"Планерки с Бушей"}</div>
-    ${S.bron?`<div class="box"><p class="hint" style="margin:0">Записаться на планерку с Бушей можно будет с ${esc(fmtDate(S.bron.open))} — со старта ${S.bron.pre?"предобучения":"программы"}.</p></div>`:a&&a.board?boardPlan(a.board):a?planHtml(a.planerki):`<div class="box"><div class="spinner" style="width:22px;height:22px;border-width:2px"></div></div>`}
+    ${S.bron?`<div class="box"><p class="hint" style="margin:0">Записаться на планерку с Бушей можно будет с ${esc(fmtDate(S.bron.open))} — со старта ${S.bron.pre?"предобучения":"программы"}.</p></div>`:a&&a.board?boardPlan(a.board):a?planHtml(a.planerki,a.tariff):`<div class="box"><div class="spinner" style="width:22px;height:22px;border-width:2px"></div></div>`}
     <div class="sec-t">${a&&a.board?"Оплаты учениц":"Оплата"}</div>
     <div id="pay">${a&&a.board?boardPay(a.board):a?payHtml(a.pay):`<div class="box"><div class="spinner" style="width:22px;height:22px;border-width:2px"></div></div>`}</div>
     <div class="notif" data-full="1"></div>
@@ -1555,10 +1555,11 @@ function streamHtml(p){
   const total=Math.round((e-s)/day),toStart=Math.ceil((s-now)/day);
   // предобучение: пока программа не стартовала, отсчёт стоит на полном сроке
   const pr=p.pre?new Date(p.pre+"T00:00:00+03:00"):null,toPre=pr?Math.ceil((pr-now)/day):0;
-  const txt=pr&&now<pr?`До старта предобучения <b style="color:var(--sun)">${toPre} ${plural(toPre,"день","дня","дней")}</b> · ${fmtDate(p.pre)}<br><span class="hint" style="font-size:12.5px">Программа стартует ${fmtDate(p.start)}, предобучение — за неделю до неё</span>`:pr&&now<s?`Идёт предобучение 🔥 До старта программы <b style="color:var(--sun)">${toStart} ${plural(toStart,"день","дня","дней")}</b>`:now<s?`До старта программы <b style="color:var(--sun)">${toStart} ${plural(toStart,"день","дня","дней")}</b> · дальше ${total} ${plural(total,"день","дня","дней")} программы`:left>0?`До конца программы<br><b style="color:var(--sun)">${left} ${plural(left,"день","дня","дней")}</b>`:"Программа завершена — ты молодец!";
+  const txt=pr&&now<pr?`До старта предобучения <b style="color:var(--sun)">${toPre} ${plural(toPre,"день","дня","дней")}</b> · ${fmtDate(p.pre)}<br><span class="hint" style="font-size:12.5px">Программа стартует ${fmtDate(p.start)}, предобучение — за неделю до неё</span>`:pr&&now<s?`Идёт предобучение 🔥 До старта программы<br><b style="color:var(--sun)">${toStart} ${plural(toStart,"день","дня","дней")}</b><br><span class="hint" style="font-size:12.5px">дальше ${total} ${plural(total,"день","дня","дней")} программы</span>`:now<s?`До старта программы<br><b style="color:var(--sun)">${toStart} ${plural(toStart,"день","дня","дней")}</b><br><span class="hint" style="font-size:12.5px">дальше ${total} ${plural(total,"день","дня","дней")} программы</span>`:left>0?`До конца программы<br><b style="color:var(--sun)">${left} ${plural(left,"день","дня","дней")}</b>`:"Программа завершена — ты молодец!";
   return `<div class="box"><div style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><span>${txt}</span><span class="hint" style="font-size:12px;white-space:nowrap;align-self:flex-start;padding-top:2px">${fmtDate(p.start)} – ${fmtDate(p.end)}</span></div><span class="bar y"><i style="width:${pc}%"></i></span>${p.note?`<p class="hint" style="font-size:12.5px;margin:8px 0 0">🎄 ${esc(p.note)}</p>`:""}</div>`;
 }
-function planHtml(list){
+function planHtml(list,tariff){
+  if((!list||!list.length)&&/групп/i.test(tariff||""))return `<div class="box"><p class="hint" style="margin:0">Скоро здесь появится дата созвона 💛</p></div>`; // групповой тариф: созвон назначает команда
   if(!list||!list.length)return `<div class="box"><p class="hint">Ты ещё не записана на планерку. Запишись на удобное время — и здесь появится дата встречи.</p><a class="btn y" href="https://apollinaria-busha.github.io/planerka/" target="_blank" rel="noopener">Записаться на планерку</a></div>`;
   const next=list.find(p=>p.next);
   const loc=iso=>new Date(iso).toLocaleString("ru-RU",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
@@ -1635,7 +1636,7 @@ function logout(){store("kk_session");store("kk_course");store("kk_acc");
   location.hash="";location.reload()}
 
 /* ---------- новая версия приложения: телефон держит старую в памяти — проверяем при каждом открытии ---------- */
-const BUILD="1796182474";
+const BUILD="1796276778";
 async function checkUpdate(){
   if(BUILD.startsWith("__"))return;
   try{const v=(await (await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();
